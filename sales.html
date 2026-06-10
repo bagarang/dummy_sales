@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Form Quotations - PT Nilam Widuri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="products_db.js"></script>
+    <style>.journey-step { border-left: 4px solid #2563eb; padding-left: 1rem; margin-bottom: 2rem; }</style>
+</head>
+<body class="bg-slate-50 min-h-screen pb-10">
+    <nav class="bg-blue-700 text-white px-6 py-4 shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <img src="logo.png" alt="Logo" class="h-10 w-auto bg-white p-1 rounded">
+                <div class="flex gap-4 text-sm font-semibold">
+                    <a href="sales.html" class="bg-blue-800 px-3 py-2 rounded text-white border-b-2 border-white">Sales Quotation</a>
+                    <a href="laporan.html" class="hover:bg-blue-600 px-3 py-2 rounded text-blue-100 transition">Riwayat & Laporan</a>
+                </div>
+            </div>
+            <div class="text-sm">User: <span id="currentUser" class="font-bold"></span> | <button onclick="logout()" class="underline">Logout</button></div>
+        </div>
+    </nav>
+
+    <div class="max-w-7xl mx-auto mt-8 px-4">
+        <div class="bg-white rounded-xl shadow-lg p-6 sm:p-8">
+            <div id="duplicateBanner" class="hidden bg-indigo-100 text-indigo-800 p-3 rounded mb-6 font-bold text-sm border border-indigo-300">
+                ⚠️ Mode Duplikasi. Silakan periksa & sesuaikan data sebelum menyimpan sebagai laporan baru.
+            </div>
+
+            <form id="salesForm" onsubmit="event.preventDefault(); saveOrder();">
+                <!-- Journey 1 -->
+                <div class="journey-step">
+                    <div class="flex justify-between items-end mb-4 border-b pb-2">
+                        <h2 class="text-lg font-bold text-gray-800">1. Informasi Pemesanan & Customer</h2>
+                        <div class="flex items-center gap-2">
+                            <label class="text-sm font-bold text-gray-700">Mata Uang:</label>
+                            <select id="currency" class="border p-1 text-sm bg-blue-50 font-bold rounded text-blue-800" onchange="handleCurrencyChange()">
+                                <option value="IDR">IDR (Rupiah)</option>
+                                <option value="USD">USD (Dollar)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-4">
+                        <div>
+                            <label class="block text-sm font-semibold mb-2 text-gray-700">No. Referensi Custom Sales</label>
+                            <input type="text" id="customSalesNo" class="w-full border rounded p-2 text-sm font-mono font-bold text-blue-700 bg-gray-50" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold mb-2 text-gray-700">Tanggal Order (Exploration)</label>
+                            <input type="date" id="exploreDate" class="w-full border rounded p-2 text-sm" required>
+                        </div>
+                    </div>
+
+                    <!-- CUSTOMER DATA SECTION -->
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div class="md:col-span-2">
+                                <label class="block text-xs font-bold text-blue-900 mb-1">Nama Customer</label>
+                                <input type="text" list="customerList" id="customerInput" class="w-full border rounded p-2 text-sm focus:ring-blue-500" placeholder="Ketik/Pilih customer..." onchange="autofillCustomer()" required>
+                                <datalist id="customerList">
+                                    <option value="Gunawan">
+                                    <option value="Za IHsparfum">
+                                    <option value="Budi Santoso">
+                                </datalist>
+                                <p class="text-[10px] text-gray-500 mt-1">*Pilih dari daftar untuk auto-fill, atau ketik manual untuk Customer Baru.</p>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-blue-900 mb-1">Tipe Customer</label>
+                                <select id="custType" class="w-full border rounded p-2 text-sm bg-white focus:ring-blue-500">
+                                    <option value="Perorangan">Perorangan</option>
+                                    <option value="B2B">B2B (Corporate)</option>
+                                    <option value="Agent">Agent / Reseller</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-blue-900 mb-1">No. HP / Telp</label>
+                                <input type="text" id="custPhone" class="w-full border rounded p-2 text-sm focus:ring-blue-500" placeholder="08xxx...">
+                            </div>
+                            <div class="md:col-span-4">
+                                <label class="block text-xs font-bold text-blue-900 mb-1">Alamat Pengiriman</label>
+                                <input type="text" id="custAddress" class="w-full border rounded p-2 text-sm focus:ring-blue-500" placeholder="Alamat lengkap...">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Journey 2: ORDER LINES WITH NEW LOGIC -->
+                <div class="journey-step">
+                    <div class="flex justify-between items-center mb-4 border-b pb-2">
+                        <h2 class="text-lg font-bold text-gray-800">2. Order Lines (<span id="lblCurrencyTable" class="text-blue-600">IDR</span>)</h2>
+                        <button type="button" onclick="addProductRow()" class="bg-blue-100 text-blue-700 px-4 py-1.5 rounded-md hover:bg-blue-200 text-sm font-bold shadow-sm transition">+ Add Product</button>
+                    </div>
+                    <datalist id="productNamesList"></datalist>
+                    <div class="overflow-x-auto rounded-lg border border-gray-200">
+                        <table class="w-full text-left border-collapse" id="productTable">
+                            <thead>
+                                <tr class="bg-gray-50 text-gray-700 text-xs border-b">
+                                    <th class="p-2 font-semibold">Produk / Item</th>
+                                    <th class="p-2 font-semibold w-32">Kemasan</th>
+                                    <th class="p-2 font-semibold w-32 text-right">Harga per UOM (<span id="lblHeaderPrice">Rp</span>)</th>
+                                    <th class="p-2 font-semibold w-20 text-center">QTY</th>
+                                    <th class="p-2 font-semibold w-24 text-center">Kurs/Rate</th>
+                                    <th class="p-2 font-semibold w-32 text-right">Harga Kotor (Subtotal)</th>
+                                    <th class="p-2 font-semibold text-center w-12">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Journey 3 -->
+                <div class="journey-step">
+                    <h2 class="text-lg font-bold text-gray-800 mb-4 border-b pb-2">3. Summary Tagihan & Notes</h2>
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        
+                        <div class="bg-green-50 p-5 rounded-lg border border-green-200">
+                            <h3 class="font-bold text-green-900 mb-3 border-b border-green-200 pb-2">Ringkasan Total (IDR Equivalent)</h3>
+                            <div class="flex justify-between text-sm font-bold text-gray-700 mb-2"><span>Total Harga Kotor:</span><span id="subtotalDisplay">0</span></div>
+                            <div class="bg-white p-3 rounded border mb-3">
+                                <label class="block text-xs font-bold mb-2">Diskon (%)</label>
+                                <input type="number" id="discountInput" class="w-full border rounded p-1.5 text-sm" value="0" oninput="calculateGrandTotal()">
+                            </div>
+                            <div class="flex justify-between text-sm font-bold text-red-600 mb-2"><span>Potongan Diskon:</span><span id="discountValueDisplay">-0</span></div>
+                            <div class="mb-3 pt-3 border-t border-green-200">
+                                <label class="block text-xs font-bold mb-1">Status Pajak</label>
+                                <select id="taxStatus" class="w-full border rounded p-2 text-sm bg-white font-bold" onchange="calculateGrandTotal()">
+                                    <option value="11">TAX INCLUDE 11%</option><option value="0">NON TAX</option>
+                                </select>
+                            </div>
+                            <div class="flex justify-between text-sm font-bold text-blue-700 mb-4"><span>Pajak (Tax):</span><span id="taxDisplay">0</span></div>
+                            <div class="flex justify-between text-lg font-black bg-white p-3 rounded border"><span>GRAND TOTAL:</span><span id="grandTotalDisplay">0</span></div>
+                        </div>
+
+                        <div class="bg-gray-50 p-5 rounded-lg border border-gray-200">
+                            <h3 class="font-bold text-gray-800 mb-3 border-b border-gray-200 pb-2">Other Info & Notes</h3>
+                            <div class="mb-3">
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Customer Reference (PO)</label>
+                                <input type="text" id="poNumber" class="w-full border-gray-300 rounded shadow-sm border p-2 text-sm focus:ring-blue-500" placeholder="Nomor PO...">
+                            </div>
+                            <div class="mb-3">
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Tanggal Deadline Dikirim</label>
+                                <input type="date" id="deadlineDate" class="w-full border-gray-300 rounded shadow-sm border p-2 text-sm focus:ring-blue-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-600 mb-1">Catatan Pesanan (Notes)</label>
+                                <textarea id="orderNotes" class="w-full border-gray-300 rounded shadow-sm border p-2 text-sm h-16" placeholder="Ekspedisi / Pra order..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end pt-6 border-t">
+                    <button type="submit" class="px-8 py-2.5 bg-blue-600 text-white rounded font-bold hover:bg-blue-700 shadow-lg">SAVE QUOTATION</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Dummy Customer DB untuk Autofill
+        const dummyCustomers = {
+            "Gunawan": { type: "B2B", phone: "081234567890", address: "Kawasan Industri Cibitung, Bekasi, Jawa Barat" },
+            "Za IHsparfum": { type: "Agent", phone: "085677788899", address: "Jl. Nona Merah No 12, Jakarta" },
+            "Budi Santoso": { type: "Perorangan", phone: "081122334455", address: "Perumahan Indah Asri Blok C, Depok" }
+        };
+
+        const kemasanLabels = {
+            "KM": "Drum 25Kg (KM)",
+            "KS": "Fus 5Kg (KS)",
+            "L": "500Gr (L)",
+            "S": "100Gr (S)",
+            "COL": "COL",
+            "DRL": "DRL"
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const user = sessionStorage.getItem('loggedInUser');
+            if (!user) window.location.href = 'index.html';
+            document.getElementById('currentUser').innerText = user;
+            
+            handleCurrencyChange();
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const cloneId = urlParams.get('clone_id');
+            
+            if (cloneId) {
+                document.getElementById('duplicateBanner').classList.remove('hidden');
+                loadClonedData(cloneId);
+            } else {
+                document.getElementById('exploreDate').valueAsDate = new Date();
+                const db = JSON.parse(localStorage.getItem('app_db')) || [];
+                document.getElementById('customSalesNo').value = "SO/NW-SLS/" + new Date().getFullYear() + "/" + String(db.length + 1).padStart(3, '0');
+                addProductRow();
+            }
+        });
+
+        function autofillCustomer() {
+            const custName = document.getElementById('customerInput').value.trim();
+            const data = dummyCustomers[custName];
+            if (data) {
+                document.getElementById('custType').value = data.type;
+                document.getElementById('custPhone').value = data.phone;
+                document.getElementById('custAddress').value = data.address;
+            }
+        }
+
+        function handleCurrencyChange() {
+            const currency = document.getElementById('currency').value;
+            document.getElementById('lblCurrencyTable').innerText = currency;
+            document.getElementById('lblHeaderPrice').innerText = currency === 'USD' ? '$' : 'Rp';
+            
+            populateDatalist();
+            
+            // Re-trigger product change for all rows to reset packaging and prices based on new currency
+            document.querySelectorAll('.row-prod').forEach(input => handleProductChange(input));
+        }
+
+        function formatIDR(amount) {
+            return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR' }).format(amount);
+        }
+
+        function populateDatalist() {
+            const currency = document.getElementById('currency').value;
+            const datalist = document.getElementById('productNamesList');
+            datalist.innerHTML = '';
+            if(window.productsDB && window.productsDB[currency]) {
+                Object.keys(window.productsDB[currency]).forEach(prodName => {
+                    const option = document.createElement('option');
+                    option.value = prodName;
+                    datalist.appendChild(option);
+                });
+            }
+        }
+
+        // NEW LOGIC: When Product is selected, update Packaging options & Price
+        function handleProductChange(prodInput) {
+            const row = prodInput.closest('tr');
+            const currency = document.getElementById('currency').value;
+            const prodName = prodInput.value.trim().toUpperCase();
+            const packSelect = row.querySelector('.row-pack');
+            const priceInput = row.querySelector('.row-priceUom');
+
+            // Clear existing packaging options
+            packSelect.innerHTML = '';
+
+            if(window.productsDB && window.productsDB[currency] && window.productsDB[currency][prodName]) {
+                const availablePacks = Object.keys(window.productsDB[currency][prodName]);
+                
+                availablePacks.forEach(pack => {
+                    const opt = document.createElement('option');
+                    opt.value = pack;
+                    opt.innerText = kemasanLabels[pack] || pack; // Fallback to raw code if label not found
+                    packSelect.appendChild(opt);
+                });
+            } else {
+                // Fallback if product not found in DB
+                packSelect.innerHTML = `
+                    <option value="KM">Drum 25Kg (KM)</option>
+                    <option value="KS">Fus 5Kg (KS)</option>
+                    <option value="L">500Gr (L)</option>
+                    <option value="S">100Gr (S)</option>
+                `;
+            }
+
+            // After updating packaging, automatically trigger price fetch and calculate
+            handlePackagingChange(packSelect);
+        }
+
+        // NEW LOGIC: When Packaging changes, fetch correct Price
+        function handlePackagingChange(packSelect) {
+            const row = packSelect.closest('tr');
+            const currency = document.getElementById('currency').value;
+            const prodName = row.querySelector('.row-prod').value.trim().toUpperCase();
+            const pack = packSelect.value;
+            const priceInput = row.querySelector('.row-priceUom');
+
+            if(window.productsDB && window.productsDB[currency] && window.productsDB[currency][prodName] && window.productsDB[currency][prodName][pack]) {
+                priceInput.value = window.productsDB[currency][prodName][pack];
+            } else {
+                priceInput.value = 0; // Default if no price found
+            }
+
+            calculateRowTotal(row);
+        }
+
+        // CALCULATE ROW TOTAL (Harga Kotor)
+        function calculateRowTotal(row) {
+            const currency = document.getElementById('currency').value;
+            const priceInput = row.querySelector('.row-priceUom');
+            const qtyInput = row.querySelector('.row-qty');
+            const rateInput = row.querySelector('.row-rate');
+            const totalInput = row.querySelector('.row-total');
+
+            const priceUom = parseFloat(priceInput.value) || 0;
+            const qty = parseFloat(qtyInput.value) || 0;
+            
+            let rate = 1;
+            if (currency === 'USD') {
+                rateInput.readOnly = false;
+                rateInput.classList.remove('bg-gray-200');
+                rateInput.classList.add('bg-yellow-50');
+                rate = parseFloat(rateInput.value) || 0;
+            } else {
+                rateInput.value = 1;
+                rateInput.readOnly = true;
+                rateInput.classList.add('bg-gray-200');
+                rateInput.classList.remove('bg-yellow-50');
+            }
+
+            const rowTotal = priceUom * qty * rate; 
+            totalInput.value = rowTotal;
+            
+            calculateGrandTotal();
+        }
+
+        function triggerRecalculateAll() {
+            document.querySelectorAll('#productTable tbody tr').forEach(row => calculateRowTotal(row));
+        }
+
+        function calculateGrandTotal() {
+            let subtotal = 0;
+            document.querySelectorAll('.row-total').forEach(input => { subtotal += parseFloat(input.value) || 0; });
+
+            const discPerc = parseFloat(document.getElementById('discountInput').value) || 0;
+            const discValue = subtotal * (discPerc / 100);
+            const subAfter = subtotal - discValue;
+            const taxPerc = parseFloat(document.getElementById('taxStatus').value) || 0;
+            const taxValue = subAfter * (taxPerc / 100);
+            const grand = subAfter + taxValue;
+
+            document.getElementById('subtotalDisplay').innerText = formatIDR(subtotal);
+            document.getElementById('discountValueDisplay').innerText = "-" + formatIDR(discValue);
+            document.getElementById('taxDisplay').innerText = formatIDR(taxValue);
+            document.getElementById('grandTotalDisplay').innerText = formatIDR(grand);
+        }
+
+        function addProductRow(data = {}) {
+            const tbody = document.querySelector('#productTable tbody');
+            const tr = document.createElement('tr');
+            tr.className = "border-b hover:bg-blue-50 text-xs";
+            
+            tr.innerHTML = `
+                <td class="p-2"><input type="text" list="productNamesList" class="w-full border p-1.5 rounded row-prod font-bold" placeholder="Pilih Produk..." value="${data.name || ''}" required onchange="handleProductChange(this)"></td>
+                <td class="p-2">
+                    <select class="w-full border p-1.5 rounded row-pack bg-white" required onchange="handlePackagingChange(this)">
+                        <option value="KM">Drum 25Kg (KM)</option>
+                        <option value="KS">Fus 5Kg (KS)</option>
+                        <option value="L">500Gr (L)</option>
+                        <option value="S">100Gr (S)</option>
+                    </select>
+                </td>
+                <td class="p-2"><input type="number" step="0.01" class="w-full border p-1.5 rounded row-priceUom bg-yellow-50 text-blue-800 font-bold text-right" placeholder="Harga" value="${data.priceUom || ''}" oninput="calculateRowTotal(this.closest('tr'))"></td>
+                <td class="p-2"><input type="number" min="1" class="w-full border p-1.5 rounded row-qty text-center" placeholder="Masukan Qty" value="${data.qty || ''}" required oninput="calculateRowTotal(this.closest('tr'))"></td>
+                <td class="p-2"><input type="number" class="w-full border p-1.5 rounded row-rate text-center" placeholder="Kurs" value="${data.rate || 1}" oninput="calculateRowTotal(this.closest('tr'))"></td>
+                <td class="p-2"><input type="number" class="w-full border p-1.5 rounded row-total bg-green-50 font-bold text-right text-green-700" readonly></td>
+                <td class="p-2 text-center"><button type="button" onclick="this.closest('tr').remove(); calculateGrandTotal();" class="text-red-500 font-bold">✕</button></td>
+            `;
+            tbody.appendChild(tr);
+
+            // If cloning data, ensure the correct package is selected
+            if (data.name) {
+                handleProductChange(tr.querySelector('.row-prod'));
+                if (data.pack) {
+                    tr.querySelector('.row-pack').value = data.pack;
+                    handlePackagingChange(tr.querySelector('.row-pack'));
+                }
+                tr.querySelector('.row-qty').value = data.qty; // re-assign qty after product change resets it visually
+                calculateRowTotal(tr);
+            }
+        }
+
+        function loadClonedData(id) {
+            const db = JSON.parse(localStorage.getItem('app_db')) || [];
+            const source = db.find(x => x.id == id);
+            if (!source) return addProductRow();
+
+            document.getElementById('currency').value = source.currency;
+            handleCurrencyChange();
+
+            document.getElementById('customSalesNo').value = "SO/NW-SLS/" + new Date().getFullYear() + "/" + String(db.length + 1).padStart(3, '0');
+            document.getElementById('customerInput').value = source.customer;
+            document.getElementById('custType').value = source.custType || 'Perorangan';
+            document.getElementById('custPhone').value = source.custPhone || '';
+            document.getElementById('custAddress').value = source.custAddress || '';
+            
+            document.getElementById('exploreDate').valueAsDate = new Date();
+            document.getElementById('discountInput').value = source.discount;
+            document.getElementById('taxStatus').value = source.taxStatus;
+            document.getElementById('poNumber').value = source.poNumber;
+            document.getElementById('orderNotes').value = source.notes;
+
+            source.products.forEach(p => addProductRow(p));
+        }
+
+        function saveOrder() {
+            const db = JSON.parse(localStorage.getItem('app_db')) || [];
+            
+            const newRecord = {
+                id: Date.now(),
+                salesNo: document.getElementById('customSalesNo').value,
+                customer: document.getElementById('customerInput').value,
+                custType: document.getElementById('custType').value,
+                custPhone: document.getElementById('custPhone').value,
+                custAddress: document.getElementById('custAddress').value,
+                date: document.getElementById('exploreDate').value,
+                currency: document.getElementById('currency').value,
+                subtotal: document.getElementById('subtotalDisplay').innerText,
+                grandTotal: document.getElementById('grandTotalDisplay').innerText,
+                discount: document.getElementById('discountInput').value,
+                taxStatus: document.getElementById('taxStatus').value,
+                poNumber: document.getElementById('poNumber').value,
+                notes: document.getElementById('orderNotes').value,
+                products: []
+            };
+
+            document.querySelectorAll('#productTable tbody tr').forEach(row => {
+                const prodName = row.querySelector('.row-prod').value;
+                if(prodName) {
+                    newRecord.products.push({
+                        name: prodName,
+                        pack: row.querySelector('.row-pack').value,
+                        priceUom: parseFloat(row.querySelector('.row-priceUom').value) || 0,
+                        qty: parseFloat(row.querySelector('.row-qty').value) || 0,
+                        rate: parseFloat(row.querySelector('.row-rate').value) || 1,
+                        total: parseFloat(row.querySelector('.row-total').value) || 0
+                    });
+                }
+            });
+
+            db.push(newRecord);
+            localStorage.setItem('app_db', JSON.stringify(db));
+            
+            alert('Berhasil Disimpan!');
+            window.location.href = 'laporan.html';
+        }
+        function logout() { sessionStorage.removeItem('loggedInUser'); window.location.href='index.html'; }
+    </script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Cetak MO - PT Nilam Widuri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            body { background-color: white; color: black; font-size: 11pt; }
+            .no-print { display: none !important; }
+            .print-container { box-shadow: none !important; padding: 0 !important; width: 100%; border:none; margin-top: 0; }
+            .print-table th { background-color: #f3f4f6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body class="bg-slate-200 min-h-screen py-8">
+    
+    <div class="max-w-4xl mx-auto mb-4 no-print flex justify-between items-center">
+        <a href="laporan.html" class="bg-gray-800 text-white px-4 py-2 rounded font-bold hover:bg-gray-700 text-sm shadow">⬅ Kembali ke Laporan</a>
+        <button onclick="window.print()" class="bg-blue-600 text-white px-6 py-2 rounded font-bold hover:bg-blue-700 shadow-lg text-lg">🖨️ CETAK DOKUMEN MO</button>
+    </div>
+
+    <div class="max-w-4xl mx-auto bg-white p-10 shadow-2xl print-container border border-gray-300 rounded-sm">
+        <div class="flex justify-between items-start border-b-2 border-black pb-4 mb-6 gap-4">
+            <img src="logo.png" alt="PT Nilam Widuri Logo" class="h-16 w-auto">
+            <div class="flex-grow">
+                <h1 class="text-3xl font-black text-gray-900 tracking-tight">PT NILAM WIDURI</h1>
+                <p class="text-sm text-gray-600 font-medium">Fragrances & Flavors Manufacturer</p>
+                <p class="text-xs text-gray-500">Form Laporan Produksi Internal</p>
+            </div>
+            <div class="text-right">
+                <h2 class="text-2xl font-bold text-gray-800 tracking-wide">MANUFACTURING ORDER</h2>
+                <div class="mt-2 text-sm bg-gray-100 p-2 rounded inline-block border border-gray-200">
+                    No Ref Sales: <span id="lblSalesNo" class="font-bold text-blue-800"></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4 text-sm mb-6 bg-gray-50 p-4 border border-gray-200 rounded">
+            <div>
+                <span class="text-gray-500 font-bold w-24 inline-block">Customer:</span> <span id="lblCustomer" class="font-bold text-lg text-gray-800"></span>
+                <span id="lblCustType" class="bg-gray-200 text-gray-700 px-2 py-0.5 rounded text-[10px] ml-2 align-middle"></span>
+                <div class="mt-1 text-xs text-gray-600 pl-24"><span id="lblCustPhone"></span> | <span id="lblCustAddress"></span></div>
+            </div>
+            <div>
+                <div class="mb-1"><span class="text-gray-500 font-bold w-24 inline-block">Tgl Produksi:</span> <span id="lblDate" class="font-bold text-gray-800"></span></div>
+                <div><span class="text-gray-500 font-bold w-24 inline-block">Mata Uang:</span> <span id="lblCurrency" class="font-bold text-gray-800 bg-yellow-100 px-2 rounded"></span></div>
+            </div>
+        </div>
+
+        <div class="mb-6">
+            <h3 class="font-bold text-gray-800 mb-2 uppercase text-xs border-b pb-1">Detail Komposisi Produksi:</h3>
+            <table class="w-full text-left border-collapse print-table border border-gray-300 text-xs">
+                <thead>
+                    <tr class="bg-gray-100 text-gray-800 border-b border-gray-300 font-semibold">
+                        <th class="p-2 border-r border-gray-300">Nama Minyak (Item)</th>
+                        <th class="p-2 border-r border-gray-300 w-24 text-center">Kemasan</th>
+                        <th class="p-2 border-r border-gray-300 w-32 text-right">Harga per UOM <span id="lblPrintUomCurr"></span></th>
+                        <th class="p-2 border-r border-gray-300 w-20 text-center">QTY</th>
+                        <th class="p-2 w-32 text-right font-bold">Total Harga (IDR)</th>
+                    </tr>
+                </thead>
+                <tbody id="moTbody"></tbody>
+                <tfoot class="bg-gray-50 border-t-2 border-gray-400 font-semibold text-sm">
+                    <tr>
+                        <td colspan="4" class="text-right p-3 font-bold text-gray-700">SUBTOTAL ESTIMASI PRODUKSI (IDR Equivalent):</td>
+                        <td class="text-right p-3 font-black text-gray-900 text-lg" id="lblSubtotal"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+
+        <div class="grid grid-cols-3 gap-4 text-center text-sm mt-16 pt-8 border-t border-dashed border-gray-200">
+            <div><p class="mb-16 text-gray-600">Dibuat Oleh (Sales)</p><p class="font-bold border-b border-black mx-8 pb-1"></p></div>
+            <div><p class="mb-16 text-gray-600">Diperiksa</p><p class="font-bold border-b border-black mx-8 pb-1"></p></div>
+            <div><p class="mb-16 text-gray-600">Disetujui (Kepala Produksi)</p><p class="font-bold border-b border-black mx-8 pb-1"></p></div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const id = urlParams.get('id');
+            if(!id) { window.location.href = 'laporan.html'; return; }
+
+            const db = JSON.parse(localStorage.getItem('app_db')) || [];
+            const data = db.find(x => x.id == id);
+            
+            if(!data) { alert('Data tidak ditemukan!'); window.location.href = 'laporan.html'; return; }
+
+            document.getElementById('lblSalesNo').innerText = data.salesNo;
+            document.getElementById('lblCustomer').innerText = data.customer;
+            document.getElementById('lblCustType').innerText = data.custType || '';
+            document.getElementById('lblCustPhone').innerText = data.custPhone ? `📞 ${data.custPhone}` : '';
+            document.getElementById('lblCustAddress').innerText = data.custAddress ? `📍 ${data.custAddress}` : '';
+            
+            document.getElementById('lblDate').innerText = data.date;
+            document.getElementById('lblCurrency').innerText = data.currency;
+            document.getElementById('lblPrintUomCurr').innerText = data.currency === 'USD' ? '($)' : '(Rp)';
+
+            const tbody = document.getElementById('moTbody');
+            data.products.forEach(p => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-gray-300";
+                tr.innerHTML = `
+                    <td class="p-2 border-r border-gray-300 font-semibold">${p.name}</td>
+                    <td class="p-2 border-r border-gray-300 text-center">${p.pack}</td>
+                    <td class="p-2 border-r border-gray-300 text-right text-gray-600">${new Intl.NumberFormat('id-ID').format(p.priceUom)}</td>
+                    <td class="p-2 border-r border-gray-300 text-center font-bold">${p.qty}</td>
+                    <td class="p-2 text-right font-bold text-gray-800">${new Intl.NumberFormat('id-ID').format(p.total)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById('lblSubtotal').innerText = data.subtotal;
+        });
+    </script>
+</body>
+</html>

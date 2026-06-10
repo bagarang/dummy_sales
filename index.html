@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Sales System PT Nilam Widuri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 flex items-center justify-center h-screen">
+    <div class="bg-white p-8 rounded-xl shadow-lg w-96 border-t-4 border-blue-600">
+        <div class="text-center mb-8 flex flex-col items-center">
+            <img src="logo.png" alt="PT Nilam Widuri Logo" class="h-16 w-auto mb-4">
+            <h2 class="text-2xl font-bold text-gray-800">Sales Portal</h2>
+            <p class="text-sm text-gray-500 mt-1">Sistem Monitoring & Operasional</p>
+        </div>
+        <form id="loginForm">
+            <div class="mb-4">
+                <label class="block text-gray-700 text-sm font-semibold mb-2" for="userid">User ID</label>
+                <input class="shadow-sm appearance-none border border-gray-300 rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500" id="userid" type="text" placeholder="Masukkan ID" required autocomplete="off">
+            </div>
+            <div class="mb-6">
+                <label class="block text-gray-700 text-sm font-semibold mb-2" for="password">Password</label>
+                <input class="shadow-sm appearance-none border border-gray-300 rounded w-full py-2 px-3 text-gray-700 mb-3 leading-tight focus:outline-none focus:ring-2 focus:ring-blue-500" id="password" type="password" required>
+            </div>
+            <button class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded w-full transition duration-150" type="submit">
+                Masuk Sistem
+            </button>
+        </form>
+    </div>
+    <script>
+        const users = { 'SMSLS': '1234', 'SLS01': '1234', 'SLS02': '1234', 'SLS03': '1234', 'SLS04': '1234' };
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('userid').value.trim().toUpperCase();
+            if (users[id] && users[id] === document.getElementById('password').value) {
+                sessionStorage.setItem('loggedInUser', id);
+                window.location.href = 'sales.html';
+            } else {
+                alert('ID atau Password salah.');
+            }
+        });
+    </script>
+</body>
+</html>
